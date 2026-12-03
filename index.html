@@ -111,6 +111,16 @@
   .switch input:checked + .track::after { transform: translateX(20px); background: var(--gold-2); }
   .switch input:focus-visible + .track { outline: 2px solid var(--gold); outline-offset: 2px; }
   .reset-row { margin-top: 12px; display: flex; justify-content: flex-end; }
+  .count-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 14px; text-align: left; }
+  .count-row .count-label { font-weight: 600; font-size: .92rem; }
+  .stepper { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: #110d0b; }
+  .stepper .step { width: 42px; height: 42px; border: 0; background: transparent; color: var(--gold-2); font-size: 1.3rem; line-height: 1; }
+  .stepper .step:hover:not(:disabled) { background: #2a2018; }
+  .stepper .step:disabled { opacity: .3; cursor: not-allowed; }
+  .stepper output { min-width: 44px; text-align: center; font-family: var(--display); font-weight: 900; font-size: 1.35rem; color: var(--text); font-variant-numeric: tabular-nums; }
+  .history .chips { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+  .history .chip { background: #1d1713; border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; font-size: .85rem; font-weight: 500; overflow-wrap: anywhere; }
+  .history li.multi { grid-template-columns: auto minmax(0,1fr); }
 
   .history { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; max-height: 360px; overflow-y: auto; }
   .history li { display: grid; grid-template-columns: auto minmax(0,1fr) auto minmax(0,1fr); gap: 10px; align-items: center; background: #110d0b; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
@@ -124,7 +134,7 @@
 
   /* ---------- The stage (reveal overlay) ---------- */
   .stage {
-    position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 24px 16px;
+    position: fixed; inset: 0; z-index: 50; display: flex; padding: 24px 16px; overflow-y: auto;
     background: radial-gradient(ellipse at 50% 35%, rgba(60,30,12,.92), rgba(5,4,3,.97) 70%);
     opacity: 0; pointer-events: none; transition: opacity .45s;
   }
@@ -143,11 +153,26 @@
   .flash.go { animation: flash .55s ease-out; }
   @keyframes flash { 0% { opacity: .75; } 100% { opacity: 0; } }
 
-  .stage-inner { position: relative; z-index: 1; width: min(1000px, 100%); text-align: center; }
-  #fire { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+  .stage-inner { position: relative; z-index: 1; width: min(1080px, 100%); margin: auto; text-align: center; }
+  #fire { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
   .stage-kicker { font-family: var(--display); letter-spacing: .3em; text-transform: uppercase; color: var(--gold); font-size: clamp(.8rem, 2vw, 1rem); margin: 0 0 28px; min-height: 1.4em; }
-  .slots { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); gap: clamp(12px, 3vw, 32px); align-items: center; }
-  @media (max-width: 680px) { .slots { grid-template-columns: minmax(0,1fr); } }
+  .slots { display: grid; gap: clamp(12px, 3vw, 32px); align-items: center; }
+  .slots.n1 { grid-template-columns: minmax(0, 520px); justify-content: center; }
+  .slots.n2 { grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); }
+  .slots.many { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 26px 20px; padding-top: 10px; align-items: stretch; }
+  @media (max-width: 680px) {
+    .slots.n2 { grid-template-columns: minmax(0,1fr); }
+    .slots.many { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 12px; }
+    .stage .slots.many .slot { min-height: 88px; padding: 10px 8px; }
+    .stage-kicker { margin-bottom: 18px; }
+  }
+  .slots.many .slot { min-height: 116px; padding: 14px 10px; gap: 4px; border-radius: 14px; }
+  .slots.many .slot-name { font-size: clamp(1.1rem, 2.6vw, 1.7rem); }
+  .slots.many .slot-label { font-size: .62rem; letter-spacing: .25em; }
+  .slots.many .slot-group { font-size: .72rem; }
+  .slot-name { overflow-wrap: break-word; hyphens: auto; }
+  .slot.long .slot-name { font-size: clamp(1.2rem, 3vw, 2rem); }
+  .slots.many .slot.long .slot-name { font-size: clamp(.9rem, 1.8vw, 1.15rem); }
   .slot {
     position: relative; border: 1px solid var(--line); border-radius: 18px; padding: 22px 16px 20px; min-height: 190px;
     background: linear-gradient(180deg, #1e1713, #0e0b09); display: flex; flex-direction: column; justify-content: center; gap: 8px;
@@ -230,6 +255,14 @@
         <div class="pool-count" id="poolCount">0</div>
         <div class="pool-label">tributes in the pool</div>
         <p class="pool-sub" id="poolSub"></p>
+        <div class="count-row">
+          <span class="count-label" id="countLabel">Tributes per draw</span>
+          <div class="stepper" role="group" aria-labelledby="countLabel">
+            <button class="step" id="countDown" aria-label="Fewer tributes">−</button>
+            <output id="drawSize" aria-live="polite">2</output>
+            <button class="step" id="countUp" aria-label="More tributes">+</button>
+          </div>
+        </div>
         <button class="reap-btn" id="reapBtn">Reap</button>
         <div class="kbd">or press <kbd>Space</kbd></div>
 
@@ -263,18 +296,8 @@
   <div class="stage-inner">
     <button class="skip" id="skipBtn">Skip ▸</button>
     <p class="stage-kicker" id="stageKicker" aria-live="polite"></p>
-    <div class="slots">
-      <div class="slot idle" id="slotA">
-        <span class="slot-label">Tribute I</span>
-        <div class="slot-name">?</div>
-        <div class="slot-group"></div>
-      </div>
+    <div class="slots n2" id="slots">
       <div class="vs" id="vs">VS</div>
-      <div class="slot idle" id="slotB">
-        <span class="slot-label">Tribute II</span>
-        <div class="slot-name">?</div>
-        <div class="slot-group"></div>
-      </div>
     </div>
     <p class="stage-tag" id="stageTag">Let the games begin</p>
     <div class="stage-actions" id="stageActions">
@@ -306,6 +329,7 @@
         { id: uid(), name: 'District 2', text: '', included: true },
       ],
       removePicked: true,
+      drawSize: 2,
       picked: [],
       history: [],
     };
@@ -323,6 +347,8 @@
     try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) { /* storage unavailable: still works for this visit */ }
   }
   let state = load() || defaultState();
+  const MIN_DRAW = 1, MAX_DRAW = 12;
+  state.drawSize = Math.max(MIN_DRAW, Math.min(MAX_DRAW, parseInt(state.drawSize, 10) || 2));
 
   function namesOf(group) {
     const seen = new Set();
@@ -394,12 +420,17 @@
     const avail = available().length;
     $('#poolCount').textContent = avail;
     const reaped = total - avail;
+    const n = state.drawSize;
+    const plural = n === 1 ? 'name' : 'names';
     let sub = '';
-    if (total < 2) sub = 'Add at least two names to begin.';
-    else if (avail < 2) sub = 'Not enough names left. Put everyone back to keep going.';
+    if (total < n) sub = 'Add at least ' + n + ' ' + plural + ' to draw ' + n + '.';
+    else if (avail < n) sub = 'Only ' + avail + ' left. Put everyone back or draw fewer.';
     else if (state.removePicked && reaped > 0) sub = reaped + ' already reaped';
     $('#poolSub').textContent = sub;
-    $('#reapBtn').disabled = avail < 2;
+    $('#reapBtn').disabled = avail < n;
+    $('#drawSize').textContent = n;
+    $('#countDown').disabled = n <= MIN_DRAW;
+    $('#countUp').disabled = n >= MAX_DRAW;
     $('#resetPool').disabled = !state.picked.length;
     $('#removeToggle').checked = state.removePicked;
   }
@@ -415,6 +446,16 @@
     state.history.forEach((m, i) => {
       const li = document.createElement('li');
       const n = document.createElement('span'); n.className = 'n'; n.textContent = '#' + (state.history.length - i);
+      const picks = m.picks || [{ name: m.a, group: m.ga }, { name: m.b, group: m.gb }];
+      if (picks.length !== 2) {
+        li.className = 'multi';
+        const chips = document.createElement('div'); chips.className = 'chips';
+        picks.forEach((p) => {
+          const c = document.createElement('span'); c.className = 'chip'; c.textContent = p.name; c.title = p.group;
+          chips.append(c);
+        });
+        li.append(n, chips); list.append(li); return;
+      }
       const who = (name, grp, right) => {
         const d = document.createElement('div'); d.className = 'who' + (right ? ' right' : '');
         const b = document.createElement('b'); b.textContent = name;
@@ -422,7 +463,7 @@
         d.append(b, s); return d;
       };
       const v = document.createElement('span'); v.className = 'v'; v.textContent = 'VS';
-      li.append(n, who(m.a, m.ga), v, who(m.b, m.gb, true));
+      li.append(n, who(picks[0].name, picks[0].group), v, who(picks[1].name, picks[1].group, true));
       list.append(li);
     });
   }
@@ -435,6 +476,9 @@
     save(); renderAll();
     const tas = groupsEl.querySelectorAll('textarea'); tas[tas.length - 1].focus();
   });
+  const setDraw = (d) => { state.drawSize = Math.max(MIN_DRAW, Math.min(MAX_DRAW, state.drawSize + d)); save(); renderStatus(); };
+  $('#countDown').addEventListener('click', () => setDraw(-1));
+  $('#countUp').addEventListener('click', () => setDraw(1));
   $('#removeToggle').addEventListener('change', (e) => { state.removePicked = e.target.checked; save(); renderStatus(); });
   $('#resetPool').addEventListener('click', () => { state.picked = []; save(); renderStatus(); });
   $('#clearHistory').addEventListener('click', () => {
@@ -443,7 +487,8 @@
   });
 
   // ---------- The reveal ----------
-  const stage = $('#stage'), slotA = $('#slotA'), slotB = $('#slotB');
+  const stage = $('#stage'), slotsEl = $('#slots'), vsEl = $('#vs');
+  const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
 
   // ---------- Fire around the chosen names ----------
   const fireCvs = $('#fire'), fctx = fireCvs.getContext('2d');
@@ -464,7 +509,7 @@
 
   function sizeFire() {
     fdpr = Math.min(window.devicePixelRatio || 1, 2);
-    fireCvs.width = stage.clientWidth * fdpr; fireCvs.height = stage.clientHeight * fdpr;
+    fireCvs.width = window.innerWidth * fdpr; fireCvs.height = window.innerHeight * fdpr;
     fctx.setTransform(fdpr, 0, 0, fdpr, 0, 0);
   }
   window.addEventListener('resize', () => { if (fireRaf) sizeFire(); });
@@ -475,10 +520,10 @@
   }
   function extinguish(slot) { burning.delete(slot); }
 
-  function emit(rect, origin, burst) {
+  function emit(rect, origin, burst, crowd) {
     const w = rect.width, h = rect.height, per = 2 * (w + h);
     const scale = Math.max(0.55, Math.min(1, w / 420));
-    const rate = (reducedMotion ? 0.35 : 1) * per / 75 * (1 + burst * 3);
+    const rate = (reducedMotion ? 0.35 : 1) * crowd * per / 75 * (1 + burst * 3);
     const n = Math.floor(rate) + (Math.random() < rate % 1 ? 1 : 0);
     const x0 = rect.left - origin.left, y0 = rect.top - origin.top;
     for (let i = 0; i < n; i++) {
@@ -500,11 +545,13 @@
   }
 
   function fireTick(t) {
-    const W = stage.clientWidth, H = stage.clientHeight;
+    const W = window.innerWidth, H = window.innerHeight;
     fctx.clearRect(0, 0, W, H);
     if (stage.classList.contains('open')) {
-      const origin = stage.getBoundingClientRect();
-      burning.forEach((st, slot) => { emit(slot.getBoundingClientRect(), origin, st.burst); st.burst *= 0.9; if (st.burst < 0.02) st.burst = 0; });
+      const origin = { left: 0, top: 0 };
+      // Keep the total amount of fire (and the work per frame) in check when many cards burn.
+      const crowd = Math.min(1, 1.6 / Math.sqrt(Math.max(1, burning.size)));
+      burning.forEach((st, slot) => { emit(slot.getBoundingClientRect(), origin, st.burst, crowd); st.burst *= 0.9; if (st.burst < 0.02) st.burst = 0; });
     }
     fctx.globalCompositeOperation = 'lighter';
     const time = t / 1000, next = [];
@@ -537,88 +584,119 @@
   }
   function skipNow() { skipping = true; waiters.slice().forEach((w) => w()); }
 
-  function impact() {
+  function impact(withFlash) {
     if (skipping) return;
-    const f = $('#flash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go');
+    if (withFlash) { const f = $('#flash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); }
     stage.classList.remove('shake'); void stage.offsetWidth; stage.classList.add('shake');
-    if (navigator.vibrate) { try { navigator.vibrate(60); } catch (e) {} }
+    if (navigator.vibrate) { try { navigator.vibrate(40); } catch (e) {} }
   }
 
-  function resetSlot(slot) {
-    extinguish(slot);
-    slot.className = 'slot idle';
-    slot.querySelector('.slot-name').textContent = '?';
-    slot.querySelector('.slot-group').textContent = '';
-  }
   function setSlot(slot, entry) {
     slot.querySelector('.slot-name').textContent = entry.name;
     slot.querySelector('.slot-group').textContent = entry.group;
+    slot.classList.toggle('long', entry.name.length > 12);
   }
 
-  async function spin(slot, reel, final) {
-    slot.classList.remove('idle');
-    slot.classList.add('spinning');
-    const total = reducedMotion ? 500 : 3400;
-    let t = 0, delay = 40, last = -1;
-    while (t < total && !skipping) {
-      let k = randInt(reel.length);
-      if (reel.length > 1 && k === last) k = (k + 1) % reel.length;
-      last = k;
-      setSlot(slot, reel[k]);
-      await sleep(delay);
-      t += delay;
-      delay = 40 + Math.pow(t / total, 2.4) * 420; // ease out: the reel slows down before it lands
+  function buildSlots(n) {
+    burning.clear();
+    slotsEl.innerHTML = '';
+    slotsEl.className = 'slots ' + (n === 1 ? 'n1' : n === 2 ? 'n2' : 'many');
+    const slots = [];
+    for (let i = 0; i < n; i++) {
+      const slot = document.createElement('div');
+      slot.className = 'slot idle';
+      slot.innerHTML = '<span class="slot-label"></span><div class="slot-name">?</div><div class="slot-group"></div>';
+      slot.querySelector('.slot-label').textContent = 'Tribute ' + ROMAN[i];
+      slotsEl.append(slot);
+      if (n === 2 && i === 0) slotsEl.append(vsEl);
+      slots.push(slot);
     }
-    setSlot(slot, final);
+    return slots;
+  }
+
+  function lock(slot, entry, withFlash) {
+    setSlot(slot, entry);
     slot.classList.remove('spinning');
     slot.classList.add('locked');
     ignite(slot, !skipping);
-    impact();
+    impact(withFlash);
+  }
+
+  // All reels spin together, then stop one after another, slowing down just before each lands.
+  async function spinAll(slots, reel, picks) {
+    const n = slots.length;
+    const first = reducedMotion ? 300 : 1300;
+    const gap = n === 1 ? 0 : n === 2 ? 450 : Math.max(130, Math.min(300, 2200 / n));
+    const stops = slots.map((_, i) => first + i * gap);
+    const nextTick = slots.map(() => 0);
+    const done = slots.map(() => false);
+    slots.forEach((sl) => { sl.classList.remove('idle'); sl.classList.add('spinning'); });
+    const t0 = performance.now();
+    let remaining = n;
+    while (remaining && !skipping) {
+      const t = performance.now() - t0;
+      slots.forEach((slot, i) => {
+        if (done[i]) return;
+        if (t >= stops[i]) {
+          // Flash only when few cards land, or on the last one, so a big draw doesn't strobe.
+          lock(slot, picks[i], n <= 2 || i === n - 1);
+          done[i] = true; remaining--;
+          return;
+        }
+        if (t >= nextTick[i]) {
+          setSlot(slot, reel[randInt(reel.length)]);
+          const left = stops[i] - t;
+          nextTick[i] = t + (left < 500 ? 40 + (500 - left) * 0.45 : 40);
+        }
+      });
+      await sleep(16);
+    }
+    slots.forEach((slot, i) => { if (!done[i]) lock(slot, picks[i], false); });
   }
 
   async function reap() {
     if (running) return;
+    const n = state.drawSize;
     const pool = available();
-    if (pool.length < 2) return;
+    if (pool.length < n) return;
     running = true; skipping = false;
 
-    const i = randInt(pool.length);
-    let j = randInt(pool.length - 1); if (j >= i) j++;
-    const a = pool[i], b = pool[j];
+    // Pick n different names (partial Fisher-Yates shuffle).
+    const bag = pool.slice(), picks = [];
+    for (let k = 0; k < n; k++) {
+      const r = k + randInt(bag.length - k);
+      [bag[k], bag[r]] = [bag[r], bag[k]];
+      picks.push(bag[k]);
+    }
     const reel = allEntries();
 
-    if (state.removePicked) state.picked.push(a.key, b.key);
-    state.history.unshift({ a: a.name, ga: a.group, b: b.name, gb: b.group, t: Date.now() });
+    if (state.removePicked) picks.forEach((p) => state.picked.push(p.key));
+    state.history.unshift({ picks: picks.map((p) => ({ name: p.name, group: p.group })), t: Date.now() });
     save();
 
     // set the stage
-    resetSlot(slotA); resetSlot(slotB);
-    $('#vs').classList.remove('show'); $('#stageTag').classList.remove('show'); $('#stageActions').classList.remove('show');
+    const slots = buildSlots(n);
+    vsEl.classList.remove('show'); $('#stageTag').classList.remove('show'); $('#stageActions').classList.remove('show');
     $('#skipBtn').hidden = false;
-    $('#stageKicker').textContent = '';
+    const kicker = $('#stageKicker');
+    kicker.textContent = n === 1 ? 'Reaping one tribute' : 'Reaping ' + n + ' tributes';
+    stage.scrollTop = 0;
     stage.classList.add('open');
     document.body.style.overflow = 'hidden';
     $('#skipBtn').focus();
 
-    const kicker = $('#stageKicker');
-    if (!reducedMotion) {
-      for (const n of ['3', '2', '1']) { kicker.textContent = 'The draw begins in ' + n; await sleep(650); }
-    }
-    kicker.textContent = 'Drawing the first tribute';
-    await spin(slotA, reel, a);
-    await sleep(1100);
-    kicker.textContent = 'Drawing the second tribute';
-    await spin(slotB, reel, b);
-    await sleep(500);
-    kicker.textContent = 'The matchup is set';
-    $('#vs').classList.add('show');
+    await sleep(reducedMotion ? 0 : 300);
+    await spinAll(slots, reel, picks);
+    await sleep(350);
+    kicker.textContent = n === 1 ? 'The tribute is chosen' : n === 2 ? 'The matchup is set' : 'The tributes are chosen';
+    if (n === 2) vsEl.classList.add('show');
     $('#stageTag').classList.add('show');
     $('#stageActions').classList.add('show');
     $('#skipBtn').hidden = true;
 
     const again = $('#againBtn');
-    again.disabled = available().length < 2;
-    again.textContent = again.disabled ? 'Pool empty' : 'Reap again';
+    again.disabled = available().length < n;
+    again.textContent = again.disabled ? 'Not enough left' : 'Reap again';
     (again.disabled ? $('#closeBtn') : again).focus();
 
     running = false;
@@ -626,7 +704,7 @@
   }
 
   function closeStage() {
-    extinguish(slotA); extinguish(slotB);
+    burning.clear();
     if (running) skipNow();
     stage.classList.remove('open');
     document.body.style.overflow = '';
